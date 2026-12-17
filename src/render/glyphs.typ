@@ -479,12 +479,22 @@
 /// thick, so it is drawn from `theme.beam-thickness` and follows it.
 #let aug-square(size, fill: black) = _glyph(size, size, _slab(0pt, 0pt, size, size, fill))
 
-/// The pair of dots on a repeat barline, centred within `height`.
+/// The pair of dots on a repeat barline, in the two spaces either side of the
+/// staff's middle.
+///
+/// Always in a space, never on a line: a string line is where the fret numbers
+/// stand, and a dot on one runs into the first note after the sign. Half a
+/// space either side of the middle is right only when the middle is a line —
+/// the five-line staff the rule comes from, a five- or seven-string tab. A
+/// four- or six-string tab has a *space* in the middle, so there the dots go a
+/// whole space out, between strings 2–3 and 4–5 as tablature sets them.
 #let repeat-dots(sp, height, fill: black) = {
   let r = 0.14 * sp
+  let lines = int(calc.round(height / sp)) + 1
+  let offset = if calc.odd(lines) { 0.5 * sp } else { 1.0 * sp }
   _glyph(2 * r, height, {
-    _blob(r, height / 2 - 0.55 * sp, r, fill)
-    _blob(r, height / 2 + 0.55 * sp, r, fill)
+    _blob(r, height / 2 - offset, r, fill)
+    _blob(r, height / 2 + offset, r, fill)
   })
 }
 

@@ -14,6 +14,11 @@
   barline was drawn as well, flush against the heavy bar, which thickened it
   inside the staff but not in its ornate overhang — so the bar stepped where it
   left the top line.
+- **Repeat dots sit in the spaces, never on a string.** They were placed half a
+  space either side of the middle, which is right on a five-line staff and on a
+  five- or seven-string tab, but on a four- or six-string one put both dots on
+  string lines, where the first fret number after the sign ran into them. They
+  now go between strings 2–3 and 4–5 there.
 
 ## 0.4.0 — 2026-08-31
 

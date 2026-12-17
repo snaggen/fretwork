@@ -2,8 +2,10 @@
 // the theme options that change how it is drawn.
 //
 // Pins: the string lines breaking around the fret numbers, the TAB mark's white
-// backing leaving the outer lines whole, both repeat styles, and a staff drawn
-// against a tuning with a different number of strings.
+// backing leaving the outer lines whole, both repeat styles, an opening repeat
+// standing in for a barline mid-system, repeat dots in the spaces rather than
+// on the strings, and a staff drawn against a tuning with a different number of
+// strings.
 
 #import "/src/lib.typ": *
 #import "_common.typ": fixture, vt
