@@ -8,6 +8,7 @@
 #import "/src/layout/system.typ": justify-factor, layout-part, pack
 #import "/src/parse/dsl.typ": parse, parse-measures
 #import "/src/render/tabstaff.typ"
+#import "/src/render/chordnames.typ"
 #import "/src/render/dynamics.typ"
 #import "/src/render/rhythm.typ"
 
@@ -314,6 +315,17 @@
     tabstaff.tie-depth(thm, span) < thm.staff-space,
     "…and neither reaches the line below, which is what they must clear",
   )
+
+  // Chord names keep one row wherever they fit side by side. Passing chords an
+  // eighth apart do not, and then the later one is stacked a row further out
+  // rather than printed over its neighbour.
+  let chord-row = chordnames.height(thm)
+  eq(chordnames.lane-for(thm, system("q 0/6 0/6 0/6 0/6"), 120mm).height, 0pt,
+     "no chord, no chord lane")
+  eq(chordnames.lane-for(thm, system("q @Am 0/6 0/6 @E 0/6 0/6"), 120mm).height, chord-row,
+     "chords with room between them share one row")
+  ok(chordnames.lane-for(thm, system("t @Adim7 0/6 @Cdim7 0/6 @Ebdim7 0/6 q 0/6 0/6 0/6"), 120mm).height > chord-row,
+     "…and names too close to fit side by side are stacked")
 
   // The dynamics lane costs nothing at all until something is written in it,
   // which is what lets it be added below every staff unconditionally.

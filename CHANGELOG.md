@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.1
+
+### Fixed
+
+- **Chord names too close to fit side by side are stacked rather than printed
+  over each other.** A run of passing chords an eighth apart — `Adim7 Cdim7`
+  — came out as one smeared word. The chord lane now packs its names the way
+  the technique lane packs its marks: one row wherever they fit, and the later
+  name a row further out only where two collide. A name never moves sideways
+  off the note it belongs to.
+
 ## 0.4.0 — 2026-08-31
 
 ### Added

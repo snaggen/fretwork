@@ -4,8 +4,14 @@
 // become proper symbols and extension figures are raised, which is how they are
 // set in published sheets and what keeps `b` for flat from being confused with
 // the letter B.
+//
+// A name is placed over its own event and never moved sideways off it: which
+// note a chord falls on is the whole of what its position says. Two names too
+// close to fit side by side — a run of passing diminished chords an eighth
+// apart — are stacked instead, the later one a row further out, using the same
+// sideways packing as the technique marks.
 
-#import "../layout/lanes.typ": empty-lane, lane
+#import "marks.typ"
 
 #let _LETTERS = ("A", "B", "C", "D", "E", "F", "G")
 #let _DIGITS = ("0", "1", "2", "3", "4", "5", "6", "7", "8", "9")
@@ -59,36 +65,41 @@
   out
 }
 
-/// Whether the system has any chord names to show.
-#let _has-chords(system) = system.measures.any(m => m.events.any(pe => pe.event.chord != none))
-
+/// The height of one row of chord names.
 #let height(theme) = theme.chord-size * 1.35
 
-/// Draw the chord name row.
-#let draw(theme, system, width) = box(width: width, height: height(theme), {
-  for m in system.measures {
-    for pe in m.events {
-      if pe.event.chord == none { continue }
-      place(
-        top + left,
-        dx: pe.x - 0.2 * theme.staff-space,
-        dy: 0pt,
-        text(
-          font: theme.font,
-          size: theme.chord-size,
-          weight: 600,
-          fill: theme.color,
-          top-edge: "cap-height",
-          bottom-edge: "baseline",
-          format(pe.event.chord),
-        ),
-      )
-    }
+/// A chord name, set as it is printed.
+#let _label(theme, name) = text(
+  font: theme.font,
+  size: theme.chord-size,
+  weight: 600,
+  fill: theme.color,
+  top-edge: "cap-height",
+  bottom-edge: "baseline",
+  format(name),
+)
+
+/// Every chord name of the system as a mark for `marks.pack`.
+///
+/// One group, so the names keep a single row wherever they fit and gain a
+/// second only across the stretch where two collide.
+///
+/// Must be called from a context: the names are measured.
+#let _marks(theme, system) = {
+  let names = ()
+  for pe in marks.flatten(system) {
+    if pe.event.chord == none { continue }
+    let body = _label(theme, pe.event.chord)
+    let x = pe.x - 0.2 * theme.staff-space
+    names.push((
+      x0: x,
+      x1: x + measure(body).width,
+      height: height(theme),
+      draw: y => place(top + left, dx: x, dy: y, body),
+    ))
   }
-})
+  if names.len() == 0 { () } else { (names,) }
+}
 
 /// The chord name lane, collapsing when the music names no chords.
-#let lane-for(theme, system, width) = {
-  if not _has-chords(system) { return empty-lane }
-  lane(height(theme), () => draw(theme, system, width))
-}
+#let lane-for(theme, system, width) = marks.lane-of(theme, system, width, _marks)
