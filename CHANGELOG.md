@@ -19,6 +19,13 @@
   five- or seven-string tab, but on a four- or six-string one put both dots on
   string lines, where the first fret number after the sign ran into them. They
   now go between strings 2–3 and 4–5 there.
+- **A double stop bent together is drawn with one arrow.** Each note drew an
+  arrow of its own, whose head stood at a height set by its string, so the two
+  heads and their labels landed a fraction of a space apart and printed over
+  each other. The notes of one event bent the same way now share one arrowhead
+  and one label, each curving up to it from its own number. Notes bent by
+  different amounts get an arrow each, standing side by side with their labels
+  on one line, and the event is widened to hold the row.
 
 ## 0.4.0 — 2026-08-31
 

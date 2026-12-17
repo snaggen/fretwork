@@ -289,6 +289,25 @@
   reached
 }
 
+/// The interval a bend is written with: `full`, `1/2`, `1/4`.
+#let bend-label(theme, amount) = {
+  let size = if r.eq(amount, r.rat(1)) {
+    "full"
+  } else if amount.den == 1 {
+    str(amount.num)
+  } else {
+    str(amount.num) + "/" + str(amount.den)
+  }
+  text(font: theme.font, size: theme.bend-size, weight: 500, fill: theme.color, size)
+}
+
+/// How far apart two neighbouring arrowheads of one event stand, given the
+/// widths of their labels: far enough for the labels not to touch.
+#let _bend-tip-gap(theme, before, after) = calc.max(
+  0.9 * theme.staff-space,
+  (before + after) / 2 + 0.3 * theme.staff-space,
+)
+
 /// Width an event's fret numbers occupy.
 ///
 /// `total` covers everything the event prints, including linked targets, and
@@ -325,6 +344,25 @@
       widths.fold(0pt, (a, b) => a + b) + gap * (widths.len() - 1)
     })
     .fold(0pt, calc.max)
+  // Bends of different sizes stand side by side (see `_bend-arrows`), a row
+  // far wider than the numbers, so the event claims room for all of it. A
+  // single arrow, however many notes share it, fits in what any event gets.
+  let bends = ev
+    .notes
+    .sorted(key: n => n.string)
+    .map(n => get-technique(n, "bend"))
+    .filter(b => b != none)
+    .dedup()
+  if bends.len() > 1 {
+    let sp = theme.staff-space
+    let widths = bends.map(b => measure(bend-label(theme, b.amount)).width)
+    let row = anchor / 2 + 0.98 * sp + widths.last() / 2
+    for i in range(1, widths.len()) {
+      row += _bend-tip-gap(theme, widths.at(i - 1), widths.at(i))
+    }
+    // Measured from the number's centre, which stands half an anchor in.
+    total = calc.max(total, anchor / 2 + row)
+  }
   (total: calc.max(total, anchor), anchor: anchor)
 }
 
@@ -612,18 +650,6 @@
   )
 }
 
-/// The interval a bend is written with: `full`, `1/2`, `1/4`.
-#let bend-label(theme, amount) = {
-  let size = if r.eq(amount, r.rat(1)) {
-    "full"
-  } else if amount.den == 1 {
-    str(amount.num)
-  } else {
-    str(amount.num) + "/" + str(amount.den)
-  }
-  text(font: theme.font, size: theme.bend-size, weight: 500, fill: theme.color, size)
-}
-
 /// An arrowhead pointing along the y axis.
 ///
 /// `half-width` and `length` are in staff spaces; `waist` is how far the base
@@ -668,16 +694,23 @@
 /// draws the single stroke, and this followed it until the hold arrived; a
 /// stroke already curving downwards has nowhere to hang a horizontal rule.
 ///
-/// `hold` is where the rule ends for a bend held by a tie, or `none`. `slot-x`
-/// and `alloc` are the event's own slot; a release is kept inside it, so a bend
-/// in a bar of sixteenths tightens up rather than running into the next event.
-#let _bend-arrow(theme, x, half-width, y, bend, slot-x, alloc, hold: none) = {
+/// `tails` are the bent notes, each `(half-width: …, y: …)`: one for a single
+/// note, several for a double stop bent together. They share **one** arrowhead
+/// and one label, each note drawing its own curve up to it, which is how a
+/// double-stop bend is written.
+///
+/// Where the arrow goes is decided by `_bend-arrows`, which lays out every bend
+/// of the event together: `tip-x` and `head-y` are the arrowhead, `label-x` the
+/// label's left edge. `alloc` is the event's allocation. `limit` is the
+/// furthest right a release may land — the event's own right edge, or the next
+/// arrow of the same event — so a bend in a bar of sixteenths tightens up
+/// rather than running into whatever follows. `hold` is where the rule ends for
+/// a bend held by a tie, or `none`.
+#let _bend-arrow(theme, x, tails, bend, alloc, tip-x, head-y, label-x, limit, hold: none) = {
   let sp = theme.staff-space
-  let tail-x = x + half-width + 0.08 * sp
-  let tail-y = y - _BEND-TAIL * sp
-  let head-y = bend-head-y(theme, y)
+  let top-y = calc.min(..tails.map(t => t.y))
+  let tail-y = top-y - _BEND-TAIL * sp
   let head-base = head-y + 0.55 * sp
-  let tip-x = tail-x + calc.min(0.9 * sp, alloc * 0.35)
   let stroke = (paint: theme.color, thickness: 0.085 * sp, cap: "round")
   // The same dashed rule the palm mute and let ring spans use, so the page has
   // one vocabulary for "this carries on". The reference measures its dash at a
@@ -697,43 +730,33 @@
   // stand 2.2 staff spaces apart — and the event's own right edge is the cap,
   // so the floor can never push the gesture into the next event.
   let reach = calc.max(1.5 * sp, calc.min(2.8 * sp, alloc * 0.55))
-  let back-x = calc.max(
-    tip-x + drop,
-    calc.min(tip-x + reach, slot-x + alloc - 0.4 * sp),
-  )
+  let back-x = calc.max(tip-x + drop, calc.min(tip-x + reach, limit))
 
   // Up to the arrowhead. A pre-bend is already bent when the string is struck,
   // so it gets a straight arrow; the curve is what shows the pitch rising after
   // the attack.
-  place(top + left, dx: 0pt, dy: 0pt, curve(
-    stroke: stroke,
-    curve.move((tail-x, tail-y)),
-    if bend.pre {
-      curve.line((tip-x, head-base))
-    } else {
-      curve.cubic(
-        (tail-x + (tip-x - tail-x) * 0.8, tail-y),
-        (tip-x, tail-y - (tail-y - head-y) * 0.55),
-        (tip-x, head-base),
-      )
-    },
-  ))
+  for t in tails {
+    let from-x = x + t.half-width + 0.08 * sp
+    let from-y = t.y - _BEND-TAIL * sp
+    place(top + left, dx: 0pt, dy: 0pt, curve(
+      stroke: stroke,
+      curve.move((from-x, from-y)),
+      if bend.pre {
+        curve.line((tip-x, head-base))
+      } else {
+        curve.cubic(
+          (from-x + (tip-x - from-x) * 0.8, from-y),
+          (tip-x, from-y - (from-y - head-y) * 0.55),
+          (tip-x, head-base),
+        )
+      },
+    ))
+  }
   _arrowhead(theme, tip-x, head-y)
 
   let label = bend-label(theme, bend.amount)
-  let size = measure(label)
-  // Centred over the arrowhead, but never past the event's own allocation.
-  let label-x = calc.min(
-    tip-x - size.width / 2,
-    x + alloc - theme.min-event-gap / 2 - size.width,
-  )
   // Clear of the dashed hold, which runs at the arrowhead's own height.
-  place(
-    top + left,
-    dx: calc.max(label-x, x - 0.3 * sp),
-    dy: head-y - size.height - 0.32 * sp,
-    label,
-  )
+  place(top + left, dx: label-x, dy: head-y - measure(label).height - 0.32 * sp, label)
 
   // The hold: to where the release turns back down, or to the end of the tie
   // that carries the bend.
@@ -759,6 +782,98 @@
     ))
     _arrowhead(theme, back-x, tail-y, down: true)
   }
+}
+
+/// Draws every bend of one event: `c` is a connector from `_group-bends`.
+///
+/// Notes bent the same way share an arrow. Notes bent by different amounts
+/// cannot — one label could not state both — so each gesture gets an arrow of
+/// its own, and they stand **side by side**, the one from the highest string
+/// first. That order keeps the curves apart: an arrow from a lower string runs
+/// along under the one before and turns up only past it. Stacked over each
+/// other instead, two heads and two labels land within a fraction of a space,
+/// since a head's height depends on its string.
+///
+/// All heads stand at one height and the labels on one line, each centred over
+/// its head and far enough from the next not to touch it. The row as a whole
+/// is kept inside the event's allocation, as a single label is.
+#let _bend-arrows(theme, c) = {
+  let sp = theme.staff-space
+  let x = c.from
+  let gestures = c.gestures
+  let tails = gestures.map(g => g.tails).flatten()
+  let head-y = bend-head-y(theme, calc.min(..tails.map(t => t.y)))
+  let widths = gestures.map(g => measure(bend-label(theme, g.bend.amount)).width)
+
+  // The first head clears the widest number in the event, so that no curve has
+  // to run back over a digit to reach it; each later one clears the label
+  // before it.
+  let widest = calc.max(..tails.map(t => t.half-width))
+  let tips = (x + widest + 0.08 * sp + calc.min(0.9 * sp, c.alloc * 0.35),)
+  for i in range(1, gestures.len()) {
+    tips.push(tips.last() + _bend-tip-gap(theme, widths.at(i - 1), widths.at(i)))
+  }
+
+  // Centred over their heads, then the whole row moved left as far as it
+  // overruns the allocation — but never to start left of the numbers.
+  let starts = tips.zip(widths).map(((t, w)) => t - w / 2)
+  let overrun = starts.last() + widths.last() - (x + c.alloc - theme.min-event-gap / 2)
+  let room = calc.max(0pt, starts.first() - (x - 0.3 * sp))
+  let shift = calc.max(0pt, calc.min(overrun, room))
+  let starts = starts.map(s => calc.max(s - shift, x - 0.3 * sp))
+
+  let edge = c.slot + c.alloc - 0.4 * sp
+  for (i, g) in gestures.enumerate() {
+    // An arrow with another after it stops short of it, hold and release alike.
+    let last = i + 1 == gestures.len()
+    let limit = if last { edge } else { tips.at(i + 1) - 0.6 * sp }
+    let hold = if last or g.hold == none { g.hold } else { calc.min(g.hold, limit) }
+    _bend-arrow(
+      theme,
+      x,
+      g.tails,
+      g.bend,
+      c.alloc,
+      tips.at(i),
+      head-y,
+      starts.at(i),
+      limit,
+      hold: hold,
+    )
+  }
+}
+
+/// Gathers the bends of each event into one connector carrying `gestures`, so
+/// that `_bend-arrows` can lay them out together.
+///
+/// A gesture is the notes bent the same way — same size, same pre-bend and
+/// release, held as long — with `tails`, one `(half-width: …, y: …)` per note.
+/// Gestures come highest string first.
+#let _group-bends(connectors) = {
+  let out = ()
+  let events = (:)
+  for c in connectors {
+    if c.kind != "bend" {
+      out.push(c)
+      continue
+    }
+    let tail = (half-width: c.half-width, y: c.y)
+    let event = repr((c.slot, c.from))
+    if event not in events {
+      events.insert(event, out.len())
+      out.push(c + (gestures: ()))
+    }
+    let i = events.at(event)
+    let same = out.at(i).gestures.position(g => g.bend == c.bend and g.hold == c.hold)
+    if same == none {
+      out.at(i).gestures.push((bend: c.bend, hold: c.hold, tails: (tail,)))
+    } else {
+      out.at(i).gestures.at(same).tails.push(tail)
+    }
+  }
+  out.map(c => if c.kind != "bend" { c } else {
+    c + (gestures: c.gestures.sorted(key: g => calc.min(..g.tails.map(t => t.y))))
+  })
 }
 
 /// Whether the system carries a repeat sign drawn with serifs.
@@ -1411,9 +1526,9 @@
       // Folding turns each run of linked notes into one `slur` and leaves the
       // links themselves to draw their lines, so `legato` here means "still owes
       // an arc of its own".
-      for c in _fold-slurs(connectors) {
+      for c in _fold-slurs(_group-bends(connectors)) {
         if c.kind == "bend" {
-          _bend-arrow(theme, c.from, c.half-width, c.y, c.bend, c.slot, c.alloc, hold: c.hold)
+          _bend-arrows(theme, c)
         } else if c.kind == "slur" {
           _slur(theme, c.from, c.to, c.y, side: c.side)
         } else if c.kind == "slide" {
