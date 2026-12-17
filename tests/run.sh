@@ -56,7 +56,7 @@ if [ $# -eq 0 ] && [ -d "$root/tests/errors" ]; then
     elif ! printf '%s' "$log" | grep -qF -- "$want"; then
       printf '  FAIL  %s (message lacked %s)\n%s\n' "$name" "\"$want\"" "$log"
       fail=$((fail + 1))
-    elif [ "${f##*/}" != "bad-repeat-style.typ" ] \
+    elif [ "${f##*/}" != "bad-repeat-style.typ" ] && [ "${f##*/}" != "bad-last-system.typ" ] \
       && ! printf '%s' "$log" | grep -qE 'measure [0-9]+, token [0-9]+'; then
       # Parser errors must locate themselves; a rejected theme argument has no
       # measure to point at.

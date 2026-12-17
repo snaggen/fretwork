@@ -247,6 +247,29 @@
 )
 #eq(justify-factor(200mm, 100mm, previous: 1.5), 0.5, "an overfull closing system is still squeezed")
 
+// `last-system: "justify"` stretches the closing system to the margin like the
+// rest, so every system of a passage is the same length; by default it keeps
+// the density of the one above and stops short.
+#context {
+  let widths-of(thm, src) = {
+    let part = parse(src)
+    let widths = part.measures.map(m => m.events.map(ev => tabstaff.event-metrics(thm, ev)))
+    layout-part(thm, part, widths, 120mm, thm.tab-mark-width).map(s => s.width)
+  }
+  // Two bars to a system, and the second pair a little narrower than the first
+  // once it is set at the first one's density.
+  let src = "q 7/3 7/3 7/3 7/3 | " * 4
+  let matched = widths-of(thm, src)
+  let justified = widths-of(theme(staff-space: 3mm, last-system: "justify"), src)
+  ok(matched.len() > 1, "the passage takes more than one system")
+  ok(matched.last() < matched.first() - 1mm, "by default the closing system stops short")
+  ok(
+    calc.abs((justified.last() - justified.first()).to-absolute()) < 0.01mm,
+    "justified, it is as long as the system above",
+  )
+  eq(justified.slice(0, -1), matched.slice(0, -1), "the systems above it are not affected")
+}
+
 // --- reserved room above the staff ----------------------------------------
 // Bends and slurs are anchored to their own string, so how far they reach above
 // the top line depends on which string that is. The staff lane reserves exactly

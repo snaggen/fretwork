@@ -2,6 +2,12 @@
 
 ## 0.4.1
 
+### Added
+
+- **`theme(last-system: "justify")`** stretches the system that closes a
+  passage to the margin like the others, so every system is the same length.
+  The default, `"match"`, keeps setting it at the density of the one above.
+
 ### Fixed
 
 - **Chord names too close to fit side by side are stacked rather than printed

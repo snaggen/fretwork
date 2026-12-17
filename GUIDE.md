@@ -431,6 +431,18 @@ what works on a tinted page.
 | A gap in the line, the default | `q 12/3 5/3 11/3 7/3` `theme: theme()` | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/guide/img/05-005-dark.svg"><img alt="what fretwork draws from q 12/3 5/3 11/3 7/3" src="docs/guide/img/05-005-light.svg"></picture> |
 | An opaque patch | `q 12/3 5/3 11/3 7/3` `theme: theme(mask: "box")` | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/guide/img/05-006-dark.svg"><img alt="what fretwork draws from q 12/3 5/3 11/3 7/3" src="docs/guide/img/05-006-light.svg"></picture> |
 
+### The last system
+
+Every system of a passage is stretched to the margin except the one that
+closes it. `last-system` is `"match"` by default, which sets that one at the
+density of the system above and lets it stop where the music stops, as a score
+does. `"justify"` stretches it to the margin like the rest, so every system of
+the passage is the same length — the look of a songbook, where each staff is a
+block on the page.
+
+A passage that fits on one system is not affected: when it is barely started it
+keeps its natural width either way.
+
 ### Ink
 
 `color` is everything the staff draws — lines, numbers, stems, every mark. Any
@@ -995,7 +1007,7 @@ Every name the package exports.
 
 | Name | Signature |
 |---|---|
-| `theme` | `theme(staff-space:, font:, lyric-font:, color:, faint:, mask:, repeat-style:, lyric-extender:)` |
+| `theme` | `theme(staff-space:, font:, lyric-font:, color:, faint:, mask:, repeat-style:, lyric-extender:, last-system:)` |
 | `default-theme` | the theme used when a caller supplies none |
 
 ### Tunings

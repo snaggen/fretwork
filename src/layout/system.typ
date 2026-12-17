@@ -265,16 +265,19 @@
   let groups = pack(packed-widths, available, indent)
 
   // Sequential rather than a `map`: the system that closes the part is spaced
-  // against the one above it, so its factor is not knowable on its own.
+  // against the one above it, so its factor is not knowable on its own —
+  // unless the theme asks for it to be justified like the rest.
+  let match-last = theme.last-system == "match"
   let factors = ()
   for (gi, indices) in groups.enumerate() {
     let fixed = indices.fold(0pt, (acc, mi) => acc + furniture(mi))
     let stretchable = indices.fold(0pt, (acc, mi) => acc + naturals.at(mi).total)
+    let closing = gi > 0 and gi == groups.len() - 1
     factors.push(justify-factor(
       stretchable,
       available - indent - fixed,
       alone: groups.len() == 1,
-      previous: if gi > 0 and gi == groups.len() - 1 { factors.at(gi - 1) } else { none },
+      previous: if closing and match-last { factors.at(gi - 1) } else { none },
     ))
   }
 

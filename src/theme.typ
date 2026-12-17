@@ -33,12 +33,22 @@
   // to look like do not, writing the word once and leaving the held notes bare.
   // So it is off by default, and worth turning on for a sung line.
   lyric-extender: false,
+  // How the system that closes a passage of several is spaced. "match" sets it
+  // at the density of the one above, stopping where the music stops, as a
+  // score does. "justify" stretches it to the margin like every other, so all
+  // the systems of a passage are the same length — the look of a songbook,
+  // where a staff is a block on the page rather than a line of a score.
+  last-system: "match",
 ) = {
   let sp = staff-space
   assert(mask in ("gap", "box"), message: "theme: mask must be \"gap\" or \"box\"")
   assert(
     repeat-style in ("plain", "ornate"),
     message: "theme: repeat-style must be \"plain\" or \"ornate\"",
+  )
+  assert(
+    last-system in ("match", "justify"),
+    message: "theme: last-system must be \"match\" or \"justify\"",
   )
 
   (
@@ -50,6 +60,7 @@
     mask: mask,
     repeat-style: repeat-style,
     lyric-extender: lyric-extender,
+    last-system: last-system,
 
     // --- rules ---
     // String lines are hairlines; barlines must read as heavier than them.

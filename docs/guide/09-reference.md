@@ -43,7 +43,7 @@ Every name the package exports.
 
 | Name | Signature |
 |---|---|
-| `theme` | `theme(staff-space:, font:, lyric-font:, color:, faint:, mask:, repeat-style:, lyric-extender:)` |
+| `theme` | `theme(staff-space:, font:, lyric-font:, color:, faint:, mask:, repeat-style:, lyric-extender:, last-system:)` |
 | `default-theme` | the theme used when a caller supplies none |
 
 ### Tunings
