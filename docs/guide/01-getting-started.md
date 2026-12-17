@@ -1,7 +1,7 @@
 ## Getting started
 
 ```typst
-#import "@preview/fretwork:0.4.0": *
+#import "@preview/fretwork:0.4.1": *
 
 #show: song.with(title: "Twelve Past Nine", music: "A. Guitarist", tempo: 132)
 

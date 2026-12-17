@@ -1,6 +1,6 @@
 // Public API of the `fretwork` package.
 //
-//   #import "@local/fretwork:0.4.0": *
+//   #import "@local/fretwork:0.4.1": *
 //
 //   #show: song.with(title: "Twelve Past Nine", tempo: 132)
 //   #section("Main Riff")
