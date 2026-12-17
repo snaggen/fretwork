@@ -48,10 +48,13 @@ def snippets(text: str) -> list[tuple[int, str]]:
 
 def check(line: int, src: str) -> bool:
     """Compile one snippet; return True if it is clean."""
-    if PUBLISHED.search(src):
-        src = PUBLISHED.sub(LOCAL, src)
-    else:
-        src = LOCAL + ": *\n\n" + src
+    # Universe compiles every snippet on its own, so one that relies on an import
+    # made in an earlier snippet fails there. Supplying the import here hid that
+    # until the 0.4.1 submission came back with five errors.
+    if not PUBLISHED.search(src):
+        print(f"  FAIL  README.md:{line}\n        does not import the package")
+        return False
+    src = PUBLISHED.sub(LOCAL, src)
     # Inside the repository, because Typst refuses to compile a file outside its
     # root and the root has to be the repository for `/src/lib.typ` to resolve.
     with tempfile.NamedTemporaryFile("w", dir=ROOT, suffix=".typ") as f:
