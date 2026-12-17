@@ -10,6 +10,10 @@
   the technique lane packs its marks: one row wherever they fit, and the later
   name a row further out only where two collide. A name never moves sideways
   off the note it belongs to.
+- **An opening repeat mid-system replaces the barline before it.** The plain
+  barline was drawn as well, flush against the heavy bar, which thickened it
+  inside the staff but not in its ornate overhang — so the bar stepped where it
+  left the top line.
 
 ## 0.4.0 — 2026-08-31
 

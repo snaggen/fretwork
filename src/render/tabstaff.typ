@@ -1299,10 +1299,15 @@
 
   // 3. Barlines. Every system opens with one at the staff edge; each measure
   //    then draws its own opening repeat sign and its closing barline.
+  //
+  //    A plain barline followed by an opening repeat in the same system is
+  //    left out: the repeat sign *is* the barline there. Drawn as well, it
+  //    stood flush against the heavy bar and thickened it inside the staff
+  //    only, so the bar stepped where its ornate overhang began.
   let bars = ()
   bars.push(barline(theme, h, "single").body)
 
-  for m in system.measures {
+  for (i, m) in system.measures.enumerate() {
     if m.measure.start-repeat {
       let b = barline(theme, h, "repeat-start")
       bars.push(place(top + left, dx: m.start, dy: 0pt, b.body))
@@ -1312,6 +1317,8 @@
     } else if m.measure.end == "final" {
       "final"
     } else if m.measure.end == "double" { "double" } else { "single" }
+    let next = system.measures.at(i + 1, default: none)
+    if kind == "single" and next != none and next.measure.start-repeat { continue }
     let b = barline(theme, h, kind)
     bars.push(place(top + left, dx: m.end - b.width, dy: 0pt, b.body))
   }

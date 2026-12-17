@@ -28,6 +28,13 @@
 |: q 0/6 3/6 5/6 3/6 :|
 ```)
 
+// An opening repeat mid-system replaces the barline before it rather than
+// standing beside it, so the heavy bar is as wide inside the staff as in its
+// ornate overhang above.
+#tab(theme: theme(font: ("DejaVu Sans",), repeat-style: "ornate"), ```
+q 0/6 3/6 5/6 3/6 | |: q 0/6 3/6 5/6 3/6 :|
+```)
+
 #tab(theme: theme(font: ("DejaVu Sans",), mask: "box"), ```
 q 0/6 12/6 3/6 15/6
 ```)
